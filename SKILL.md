@@ -239,6 +239,43 @@ runs for PRs based on `main`, so a mid-stack PR shows no status until the PR
 below it merges and GitHub retargets it. Report the gate as the check's own
 output states it ("Owners approval required"), not as you infer it.
 
+## A merge is driven until it lands
+
+From the moment a PR has everything it needs from the human (his greenlight
+and, where the repo has one, his merge gate) until GitHub reads it `MERGED`
+with a merge commit, one thread owns that merge and watches it actively. The
+PR may be **running a step**; it is never left **stuck**. "Waiting on CI",
+"waiting for the incident to clear" and "in the queue" are not states you may
+report: name the step that is running and the evidence that it is moving.
+
+Every few minutes, until merged, read and be able to state:
+
+- GitHub's own verdict (`mergeStateStatus`). `CLEAN` is the only "mergeable".
+  "Nothing is failing" is not: a **required check that is missing** blocks
+  exactly like a failed one. Compare the checks present on the head with the
+  required list of the base branch's rulesets and name the missing ones.
+- For each check not done: does a check-run exist **for this head**, is it
+  queued or running, and since when (the status history or the CI run's own
+  page). Judge presence from the commit's check-runs; the
+  `actions/runs?head_sha=` filter has returned an empty list for a head whose
+  checks existed.
+- For a PR in the merge queue: its entry's state and how long it has held it.
+
+Act on the first sign of a stall, do not wait it out:
+
+| Sign | What it usually is | Act |
+|---|---|---|
+| A required check absent 10 minutes after the push | The event that starts it was lost (a push during a provider incident) | Re-trigger: push the identical tree as a new commit (lease on the old head); a gate keyed on the diff survives that. Check the check appears within minutes |
+| A check pending far past its usual time | Queued for a runner, retrying after a disconnect, or lost | Open the run and say which; re-run once if it is CI's own failure |
+| `BLOCKED` with nothing failing and the gate confirmed | A missing required check, or an approval rule | Name it from the rulesets; never report it as "checks passing" |
+| A provider incident is open | Maybe the cause, maybe not | Verify on this PR: do new events run for other PRs now, and does a run exist for this head? An incident explains a delay, not a missing run |
+| The gate reads pending again | The head or the base changed | Tell the human at once, with the gate link |
+
+Tell the human only what needs him (a gate to confirm again, an action only he
+may approve). Everything else you investigate and fix yourself, and you report
+what you found and did, not that you are waiting. A merge is reported as done
+only with `mergedAt` and the merge commit quoted.
+
 ## Reporting a round
 
 Give the human, each round:
